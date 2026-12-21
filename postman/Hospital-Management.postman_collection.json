@@ -12,7 +12,7 @@
     { "key": "phone", "value": "9876543210" },
     { "key": "challenge", "value": "" },
     { "key": "requestId", "value": "" },
-    { "key": "accessToken", "value": "" },
+    { "key": "otp", "value": "" },
     { "key": "token", "value": "" },
     { "key": "userId", "value": "" },
     { "key": "adminKey", "value": "replace-me" }
@@ -64,7 +64,7 @@
       }
     },
     {
-      "name": "Verify MSG91 access token - save JWT",
+      "name": "Verify OTP - save JWT",
       "event": [
         {
           "listen": "test",
@@ -80,7 +80,7 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\"challenge\":\"{{challenge}}\",\"accessToken\":\"{{accessToken}}\"}"
+          "raw": "{\"challenge\":\"{{challenge}}\",\"otp\":\"{{otp}}\"}"
         },
         "url": "{{baseUrl}}/api/auth/verify-otp"
       }

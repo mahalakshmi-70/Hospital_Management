@@ -9,6 +9,7 @@ import {
   useNavigate
 } from "react-router-dom";
 import api from "./api";
+import DashboardView from "./Dashboard.jsx";
 
 const AuthContext = createContext(null);
 
@@ -44,8 +45,10 @@ function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const updateUser = (nextUser) => setUser(nextUser);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
@@ -484,55 +487,8 @@ function Protected({ role, children }) {
 // ---------------- DASHBOARD ----------------
 
 function Dashboard({ role }) {
-  const { user } = useAuth();
-
-  const titles = {
-    patient: "Patient Dashboard",
-    doctor: "Doctor Dashboard",
-    receptionist: "Receptionist Dashboard"
-  };
-
-  const descriptions = {
-    patient:
-      "Your patient portal is ready. This is where appointment and personal health features can be added.",
-
-    doctor:
-      "Your doctor workspace is ready. Add schedules, patient queues and clinical workflows here.",
-
-    receptionist:
-      "Your reception workspace is ready. Add patient registration and appointment coordination here."
-  };
-
-  return (
-    <section className="dashboard">
-      <p className="eyebrow">SECURE WORKSPACE</p>
-
-      <h1>{titles[role]}</h1>
-
-      <div className="welcome">
-        <div className="avatar">
-          {user.name[0].toUpperCase()}
-        </div>
-
-        <div>
-          <h2>Hello, {user.name}</h2>
-          <p>{user.phone}</p>
-        </div>
-
-        <span className="status">Active account</span>
-      </div>
-
-      <div className="feature">
-        <h2>Welcome to your portal</h2>
-
-        <p>{descriptions[role]}</p>
-
-        <p className="muted">
-          Authenticated role: <b>{user.role}</b>
-        </p>
-      </div>
-    </section>
-  );
+  const { user, updateUser } = useAuth();
+  return <DashboardView role={role} user={user} onUserUpdated={updateUser} />;
 }
 
 // ---------------- MAIN APP ----------------

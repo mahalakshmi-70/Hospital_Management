@@ -10,23 +10,38 @@ const publicUser = (user) => ({
 
 export async function register(req, res) {
   try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ message: "A registration object is required" });
+    }
     const { name, email, password, phone: rawPhone, role } = req.body;
-    if (!name || !email || !password || !rawPhone || !role) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      (typeof rawPhone !== "string" && typeof rawPhone !== "number") ||
+      typeof role !== "string"
+    ) {
       return res.status(400).json({ message: "Name, email, password, phone and role are required" });
     }
     if (!["patient", "doctor", "receptionist"].includes(role)) return res.status(400).json({ message: "Invalid role" });
     if (password.length < 8) return res.status(400).json({ message: "Password must be at least 8 characters" });
+    const normalizedName = name.trim();
+    const normalizedEmail = email.toLowerCase().trim();
+    if (!normalizedName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ message: "Enter a valid name and email address" });
+    }
     const phone = normalizePhone(rawPhone);
     if (!phone) return res.status(400).json({ message: "Enter a valid phone number with country code (digits only)" });
-    const normalizedEmail = email.toLowerCase().trim();
     if (await User.exists({ $or: [{ email: normalizedEmail }, { phone }] })) {
       return res.status(409).json({ message: "An account with this email or phone already exists" });
     }
     const passwordHash = await bcrypt.hash(password, 12);
-    const status = "active";
-    const user = await User.create({ name: name.trim(), email: normalizedEmail, passwordHash, phone, role, status });
+    const status = role === "patient" ? "active" : "pending";
+    const user = await User.create({ name: normalizedName, email: normalizedEmail, passwordHash, phone, role, status });
     return res.status(201).json({
-      message: "Account created. You can now log in.",
+      message: status === "active"
+        ? "Account created. You can now log in."
+        : "Account created and is awaiting administrator approval.",
       user: publicUser(user)
     });
   } catch (error) {
@@ -37,6 +52,9 @@ export async function register(req, res) {
 
 export async function login(req, res) {
   try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ message: "A login object is required" });
+    }
     const { phone: rawPhone, role } = req.body;
     if (!rawPhone || !role) return res.status(400).json({ message: "Phone number and role are required" });
     if (!["patient", "doctor", "receptionist"].includes(role)) return res.status(400).json({ message: "Invalid role" });
@@ -48,11 +66,7 @@ export async function login(req, res) {
     const user = await User.findOne({ phone, role }) ||
       (localIndianPhone ? await User.findOne({ phone: localIndianPhone, role }) : null);
     if (!user) return res.status(401).json({ message: "No account found for this phone number and role" });
-    // Staff approval was removed. Activate existing pending staff accounts the next time they log in.
-    if (user.status === "pending") {
-      user.status = "active";
-      await user.save();
-    }
+    if (user.status === "pending") return res.status(403).json({ message: "Your account is awaiting administrator approval." });
     if (user.status !== "active") return res.status(403).json({ message: "This account is not active. Contact support." });
     if (user.phone !== phone) {
       user.phone = phone;
